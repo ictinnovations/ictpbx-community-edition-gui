@@ -1,0 +1,167 @@
+<nb-card>
+  <nb-card-header class="d-flex justify-content-between align-items-center">
+    <span>API Keys</span>
+    <button nbButton size="small" status="primary" (click)="startNew()" *ngIf="!showForm && canCreate">
+      <nb-icon icon="plus-outline"></nb-icon> New API Key
+    </button>
+  </nb-card-header>
+
+  <nb-card-body>
+    <p class="muted intro">
+      Keys let billing, CRM and provisioning systems use the
+      <a routerLink="/pages/developers">Integration API</a>. Give each key only the scopes it needs.
+    </p>
+
+    <nb-alert *ngIf="error" status="danger" closable (close)="error = ''">{{ error }}</nb-alert>
+
+    <nb-alert *ngIf="createdKey" status="success" closable (close)="dismissKey()">
+      <strong>Copy this key now — it will not be shown again.</strong>
+      <div class="key-reveal">
+        <code>{{ createdKey }}</code>
+        <button nbButton size="tiny" status="basic" (click)="copyKey()">
+          {{ copied ? 'Copied' : 'Copy' }}
+        </button>
+      </div>
+      <div class="muted mt-2">
+        Send it as the <code>X-API-Key</code> header on any API request.
+      </div>
+    </nb-alert>
+
+    <div *ngIf="showForm" class="new-key-form">
+      <div class="row">
+        <div class="col-md-4 form-group">
+          <label class="label">Name</label>
+          <input nbInput fullWidth type="text" [(ngModel)]="newName" placeholder="e.g. Billing sync">
+        </div>
+        <div class="col-md-3 form-group">
+          <label class="label">Rate limit (requests/min, 0 = unlimited)</label>
+          <input nbInput fullWidth type="number" min="0" [(ngModel)]="newRateLimit">
+        </div>
+        <div class="col-md-3 form-group">
+          <label class="label">Expires (optional)</label>
+          <input nbInput fullWidth type="date" [(ngModel)]="newExpires">
+        </div>
+        <div class="col-md-2 form-group" *ngIf="isAdmin">
+          <label class="label">Limit to customer</label>
+          <select class="form-control" [(ngModel)]="newPin">
+            <option value="">All customers</option>
+            <option *ngFor="let t of tenants" [value]="t.tenant_id">{{ t.company }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="label">Scopes</label>
+        <div class="presets">
+          <span class="muted">Presets:</span>
+          <button nbButton size="tiny" status="basic" *ngFor="let p of presets"
+                  (click)="applyPreset(newScopes, p.scopes)">{{ p.name }}</button>
+        </div>
+        <div class="scope-grid">
+          <label class="scope" *ngFor="let d of scopeDefs">
+            <input type="checkbox" [(ngModel)]="newScopes[d.scope]">
+            <code>{{ d.scope }}</code>
+            <span class="muted">{{ d.label }}</span>
+          </label>
+        </div>
+      </div>
+
+      <button nbButton status="primary" size="small" (click)="create()" [disabled]="saving">
+        {{ saving ? 'Creating…' : 'Create' }}
+      </button>
+      <button nbButton status="basic" size="small" class="ml-2" (click)="cancelNew()">Cancel</button>
+    </div>
+
+    <div *ngIf="loading" class="muted">Loading…</div>
+    <div *ngIf="!loading && keys.length === 0" class="muted">
+      No API keys yet. Create one to allow programmatic access to the REST API.
+    </div>
+
+    <table class="table" *ngIf="!loading && keys.length > 0">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Key</th>
+          <th>Scopes</th>
+          <th>Rate limit</th>
+          <th>Status</th>
+          <th>Expires</th>
+          <th>Last used</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let key of keys">
+          <tr>
+            <td>
+              {{ key.name }}
+              <div class="muted small" *ngIf="key.pin_tenant_id">Only {{ tenantName(key.pin_tenant_id) }}</div>
+            </td>
+            <td><code>{{ key.key_prefix }}…</code></td>
+            <td>
+              <span class="scope-chip" *ngFor="let s of key.scopes">{{ s }}</span>
+              <span class="muted small" *ngIf="!key.scopes?.length">None (portal API only)</span>
+            </td>
+            <td>{{ +key.rate_limit === 0 ? 'Unlimited' : key.rate_limit + '/min' }}</td>
+            <td>
+              <span class="status-pill" [class.on]="isActive(key)">
+                {{ isActive(key) ? 'Active' : 'Disabled' }}
+              </span>
+            </td>
+            <td>{{ key.expires || '—' }}</td>
+            <td>{{ key.last_used || 'Never' }}</td>
+            <td class="text-right actions">
+              <button nbButton size="tiny" status="basic" (click)="startEditScopes(key)" *ngIf="canCreate">Scopes</button>
+              <button nbButton size="tiny" status="basic" (click)="toggleLog(key)">Requests</button>
+              <button nbButton size="tiny" status="basic" (click)="toggleActive(key)">
+                {{ isActive(key) ? 'Disable' : 'Enable' }}
+              </button>
+              <button nbButton size="tiny" status="danger" (click)="remove(key)">Revoke</button>
+            </td>
+          </tr>
+          <tr *ngIf="editingId === key.api_key_id" class="detail-row">
+            <td colspan="8">
+              <div class="presets">
+                <span class="muted">Presets:</span>
+                <button nbButton size="tiny" status="basic" *ngFor="let p of presets"
+                        (click)="applyPreset(editScopes, p.scopes)">{{ p.name }}</button>
+              </div>
+              <div class="scope-grid">
+                <label class="scope" *ngFor="let d of scopeDefs">
+                  <input type="checkbox" [(ngModel)]="editScopes[d.scope]">
+                  <code>{{ d.scope }}</code>
+                  <span class="muted">{{ d.label }}</span>
+                </label>
+              </div>
+              <button nbButton size="tiny" status="primary" (click)="saveScopes(key)">Save scopes</button>
+              <button nbButton size="tiny" status="basic" class="ml-2" (click)="editingId = null">Cancel</button>
+            </td>
+          </tr>
+          <tr *ngIf="logId === key.api_key_id" class="detail-row">
+            <td colspan="8">
+              <div *ngIf="logLoading" class="muted">Loading…</div>
+              <div *ngIf="!logLoading && logRows.length === 0" class="muted">
+                No Integration API requests with this key yet.
+              </div>
+              <table class="table log" *ngIf="!logLoading && logRows.length > 0">
+                <thead>
+                  <tr><th>Time (UTC)</th><th>Request</th><th>Status</th><th>Duration</th><th>IP</th><th>Request id</th></tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let r of logRows">
+                    <td>{{ r.created }}</td>
+                    <td><code>{{ r.method }} {{ r.path }}</code></td>
+                    <td [class.text-danger]="+r.status >= 400">{{ r.status }}</td>
+                    <td>{{ r.duration_ms }} ms</td>
+                    <td>{{ r.ip }}</td>
+                    <td><code>{{ r.request_id }}</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+  </nb-card-body>
+</nb-card>

@@ -17,6 +17,7 @@ export class Tenant {
   monthly_limit: number = 500;
   credit_alert_threshold: number = 0;
   max_concurrent_calls: number = 0;
+  outbound_caller_id: string = '';
   permissions: any;
   min_retention: number = 1;
   max_retention: number = 7;

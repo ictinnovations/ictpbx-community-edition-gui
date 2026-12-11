@@ -133,6 +133,7 @@ export class AppService {
   apiUrlSmsThreads     = `${this.apiUrl}/sms/threads`;
   apiUrlSmsMessages    = `${this.apiUrl}/sms/messages`;
   apiUrlApiKeys        = `${this.apiUrl}/api_keys`;
+  apiUrlV1             = `${this.apiUrl}/v1`;
 
   createAuthorizationHeader(headers: Headers) {
     let copy_token = localStorage.getItem('copy_token');

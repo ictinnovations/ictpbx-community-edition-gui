@@ -119,7 +119,9 @@
             "fax_setting": "Fax Settings",
             "cover_page": "Cover Page",
             "announcement": "Announcement",
-            "api_keys": "API Keys"
+            "api_keys": "API Keys",
+            "webhooks": "Webhooks",
+            "developers": "Developers"
         },
         "configuration": {
             "configuration": "Configuration",

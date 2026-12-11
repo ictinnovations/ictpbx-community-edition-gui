@@ -1,0 +1,135 @@
+<nb-card>
+  <nb-card-header class="d-flex justify-content-between align-items-center">
+    <span>Webhooks</span>
+    <button nbButton size="small" status="primary" (click)="startNew()" *ngIf="!showForm">
+      <nb-icon icon="plus-outline"></nb-icon> New Webhook
+    </button>
+  </nb-card-header>
+
+  <nb-card-body>
+    <p class="muted intro">
+      ICTPBX sends a signed HTTPS POST to your URL when an event happens. Failed deliveries are retried
+      for about a day; a webhook that keeps failing for 3 days is disabled.
+      See <a routerLink="/pages/developers">Developers</a> for how to verify the signature.
+    </p>
+
+    <nb-alert *ngIf="error" status="danger" closable (close)="error = ''">{{ error }}</nb-alert>
+    <nb-alert *ngIf="notice" status="success" closable (close)="notice = ''">{{ notice }}</nb-alert>
+
+    <nb-alert *ngIf="createdSecret" status="success" closable (close)="createdSecret = ''">
+      <strong>Copy the signing secret now — it will not be shown again.</strong>
+      <div class="key-reveal">
+        <code>{{ createdSecret }}</code>
+        <button nbButton size="tiny" status="basic" (click)="copySecret()">{{ copied ? 'Copied' : 'Copy' }}</button>
+      </div>
+      <div class="muted mt-2">Use it to check the <code>X-ICTPBX-Signature</code> header on each delivery.</div>
+    </nb-alert>
+
+    <div *ngIf="showForm" class="new-form">
+      <div class="row">
+        <div class="col-md-6 form-group">
+          <label class="label">URL</label>
+          <input nbInput fullWidth type="url" [(ngModel)]="form.url" placeholder="https://billing.example.com/ictpbx">
+        </div>
+        <div class="col-md-3 form-group">
+          <label class="label">Description (optional)</label>
+          <input nbInput fullWidth type="text" [(ngModel)]="form.description" placeholder="e.g. Billing sync">
+        </div>
+        <div class="col-md-3 form-group" *ngIf="isAdmin">
+          <label class="label">Events from</label>
+          <select class="form-control" [(ngModel)]="form.customer_id">
+            <option value="">All customers</option>
+            <option *ngFor="let t of tenants" [value]="t.tenant_id">{{ t.company }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="label">Events</label>
+        <div class="presets">
+          <button nbButton size="tiny" status="basic" (click)="allEvents(true)">Select all</button>
+          <button nbButton size="tiny" status="basic" (click)="allEvents(false)">Clear</button>
+        </div>
+        <div class="event-grid">
+          <label class="event" *ngFor="let e of events">
+            <input type="checkbox" [(ngModel)]="form.events[e.event]">
+            <code>{{ e.event }}</code>
+            <span class="muted">{{ e.label }}</span>
+          </label>
+        </div>
+      </div>
+      <button nbButton status="primary" size="small" (click)="create()" [disabled]="saving">
+        {{ saving ? 'Creating…' : 'Create' }}
+      </button>
+      <button nbButton status="basic" size="small" class="ml-2" (click)="showForm = false">Cancel</button>
+    </div>
+
+    <div *ngIf="loading" class="muted">Loading…</div>
+    <div *ngIf="!loading && hooks.length === 0 && !showForm" class="muted">No webhooks yet.</div>
+
+    <table class="table" *ngIf="!loading && hooks.length > 0">
+      <thead>
+        <tr>
+          <th>URL</th>
+          <th>Events</th>
+          <th *ngIf="isAdmin">Customer</th>
+          <th>Status</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let h of hooks">
+          <tr>
+            <td>
+              <code>{{ h.url }}</code>
+              <div class="muted small" *ngIf="h.description">{{ h.description }}</div>
+            </td>
+            <td><span class="chip" *ngFor="let e of h.events">{{ e }}</span></td>
+            <td *ngIf="isAdmin">{{ tenantName(h.customer_id) }}</td>
+            <td>
+              <span class="status-pill" [class.on]="h.active && !h.failing_since" [class.warn]="h.active && h.failing_since">
+                {{ !h.active ? 'Disabled' : (h.failing_since ? 'Failing' : 'Active') }}
+              </span>
+              <div class="muted small" *ngIf="h.failing_since">since {{ h.failing_since | date:'medium' }}</div>
+            </td>
+            <td class="text-right actions">
+              <button nbButton size="tiny" status="basic" (click)="test(h)" [disabled]="testing === h.id">
+                {{ testing === h.id ? 'Sending…' : 'Send test' }}
+              </button>
+              <button nbButton size="tiny" status="basic" (click)="toggleDeliveries(h)">Deliveries</button>
+              <button nbButton size="tiny" status="basic" (click)="toggleActive(h)">{{ h.active ? 'Disable' : 'Enable' }}</button>
+              <button nbButton size="tiny" status="danger" (click)="remove(h)">Delete</button>
+            </td>
+          </tr>
+          <tr *ngIf="openId === h.id" class="detail-row">
+            <td [attr.colspan]="isAdmin ? 5 : 4">
+              <div *ngIf="deliveriesLoading" class="muted">Loading…</div>
+              <div *ngIf="!deliveriesLoading && deliveries.length === 0" class="muted">No deliveries in the last 30 days.</div>
+              <table class="table log" *ngIf="!deliveriesLoading && deliveries.length > 0">
+                <thead>
+                  <tr><th>Created</th><th>Event</th><th>Status</th><th>Attempts</th><th>Response</th><th>Next attempt</th><th></th></tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let d of deliveries">
+                    <td>{{ d.created | date:'medium' }}</td>
+                    <td><code>{{ d.event_type }}</code></td>
+                    <td [class.text-danger]="d.status === 'failed'" [class.text-success]="d.status === 'success'">{{ d.status }}</td>
+                    <td>{{ d.attempts }}</td>
+                    <td>
+                      {{ d.response_code ? 'HTTP ' + d.response_code : '' }}
+                      <span *ngIf="d.duration_ms !== null" class="muted">{{ d.duration_ms }} ms</span>
+                      <div class="text-danger small" *ngIf="d.error">{{ d.error }}</div>
+                    </td>
+                    <td>{{ d.next_attempt_at ? (d.next_attempt_at | date:'medium') : '—' }}</td>
+                    <td class="text-right">
+                      <button nbButton size="tiny" status="basic" *ngIf="d.status !== 'pending'" (click)="resend(h, d)">Resend</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+  </nb-card-body>
+</nb-card>

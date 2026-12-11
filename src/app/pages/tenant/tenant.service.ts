@@ -50,6 +50,19 @@ export class TenantService {
     .then(response => response.json() as Tenant).catch(response => this.app_service.handleError(response));
   }
 
+  /** DIDs assigned to a tenant — the numbers it may present as outbound caller ID. */
+  get_TenantDids(tenant_id): Promise<any[]> {
+    const headers = new Headers();
+    this.app_service.createAuthorizationHeader(headers);
+    const options = new RequestOptions({ headers: headers});
+    return this.http.get(this.app_service.apiUrlDids, options).toPromise()
+    .then(response => ((response.json() as any[]) || [])
+      .filter(d => +d.tenant_id === +tenant_id && +d.active === 1)
+      // The backend stores caller IDs as digits only; match that so the saved value reselects.
+      .map(d => ({ ...d, number: String(d.phone || '').replace(/[^0-9]/g, '') })))
+    .catch(response => this.app_service.handleError(response));
+  }
+
   add_Tenant(tenant: Tenant): Promise<Tenant> {
     const headers = new Headers();
     this.app_service.createAuthorizationHeader(headers);

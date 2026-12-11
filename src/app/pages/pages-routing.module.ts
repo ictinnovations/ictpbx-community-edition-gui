@@ -327,6 +327,16 @@ const routes: Routes = [{
         .then(m => m.ApiKeysModule),
     },
     {
+      path: 'webhooks',
+      loadChildren: () => import('./webhooks/webhooks.module')
+        .then(m => m.WebhooksModule),
+    },
+    {
+      path: 'developers',
+      loadChildren: () => import('./developers/developers.module')
+        .then(m => m.DevelopersModule),
+    },
+    {
       path: 'billing-quota',
       loadChildren: () => import('./billing-quota/billing-quota.module')
         .then(m => m.BillingQuotaModule),

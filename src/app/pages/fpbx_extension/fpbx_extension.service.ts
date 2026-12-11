@@ -49,6 +49,18 @@ export class FpbxExtensionService {
       .catch(e => this.app_service.handleError(e));
   }
 
+  /** DIDs this extension's tenant owns (allowed outbound caller IDs) + the tenant default. */
+  getCallerIds(extension_uuid?: string): Promise<{ caller_ids: { number: string, phone: string }[], tenant_default: string | null }> {
+    const headers = new Headers();
+    this.app_service.createAuthorizationHeader(headers);
+    const options = new RequestOptions({ headers: headers });
+    let url = `${this.app_service.apiUrlFpbxExtensions}/caller_ids`;
+    if (extension_uuid) url += `?extension_uuid=${encodeURIComponent(extension_uuid)}`;
+    return this.http.get(url, options).toPromise()
+      .then(r => r.json())
+      .catch(e => this.app_service.handleError(e));
+  }
+
   getUsers(): Promise<any[]> {
     const headers = new Headers();
     this.app_service.createAuthorizationHeader(headers);

@@ -35,6 +35,18 @@ export class FpbxExtensionFormComponent implements OnInit {
   linked_user_id: any = '';
   showUserAssign = localStorage.getItem('is_tenant') === '1' || localStorage.getItem('is_admin') === '1';
 
+  // Outbound caller ID: only DIDs the tenant owns are presented to the carrier
+  callerIds: { number: string, phone: string }[] = [];
+  tenantDefaultCid: string | null = null;
+
+  /** A stored caller ID the tenant does not own (older record) — kept but never sent. */
+  get unownedCid(): string | null {
+    const v = this.ext.outbound_caller_id_number;
+    if (!v) return null;
+    const digits = String(v).replace(/[^0-9]/g, '');
+    return this.callerIds.some(c => c.number === digits) ? null : v;
+  }
+
   // Follow Me (embedded tab)
   followMe: FollowMe = new FollowMe();
   fmIsEdit = false;
@@ -82,7 +94,12 @@ export class FpbxExtensionFormComponent implements OnInit {
     }
 
     const uuid = this.route.snapshot.paramMap.get('id');
+    this.service.getCallerIds(uuid || undefined).then(r => {
+      this.callerIds = (r && r.caller_ids) || [];
+      this.tenantDefaultCid = (r && r.tenant_default) || null;
+    }).catch(() => { /* non-fatal — the picker just offers the default */ });
     if (!uuid) {
+      this.ext.outbound_caller_id_number = '';
       this.extCheck.nextAvailable().then(n => { if (n) this.ext.extension = n; });
       return;
     }
@@ -90,6 +107,7 @@ export class FpbxExtensionFormComponent implements OnInit {
     this.isEdit = true;
     Promise.all([extLoad, this.service.getData(uuid)]).then(([, data]) => {
       this.ext = data;
+      this.ext.outbound_caller_id_number = this.ext.outbound_caller_id_number || '';
       this.ext.enabled                              = (data.enabled as any) === 'true' || (data.enabled as any) === true;
       this.ext.directory_visible                    = (data.directory_visible as any) === 'true' || (data.directory_visible as any) === true;
       this.ext.directory_exten_visible              = (data.directory_exten_visible as any) === 'true' || (data.directory_exten_visible as any) === true;
@@ -152,6 +170,7 @@ export class FpbxExtensionFormComponent implements OnInit {
     if (this.errorText.length > 0) { this.isError = true; return; }
 
     this.ext.user_id = this.linked_user_id !== '' ? +this.linked_user_id : null;
+    if (!this.ext.outbound_caller_id_number) this.ext.outbound_caller_id_number = '';
 
     const action = this.isEdit
       ? this.service.update(this.ext)

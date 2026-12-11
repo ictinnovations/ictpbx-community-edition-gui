@@ -110,6 +110,8 @@ export const MENU_ITEMS: MenuItem[] = [
       { title: 'Password Policy', icon: 'file-outline',         link: '/pages/password_policy', key: 'passwd_policy' },
       { title: 'Announcement',    icon: 'alert-circle-outline', link: '/pages/announcement',    key: 'announcement' },
       { title: 'API Keys',        icon: 'lock-outline',         link: '/pages/api_keys',        key: 'api_keys' },
+      { title: 'Webhooks',        icon: 'flash-outline',        link: '/pages/webhooks',        key: 'webhooks' },
+      { title: 'Developers',      icon: 'code-outline',         link: '/pages/developers',      key: 'developers' },
     ],
   },
   {
@@ -213,6 +215,8 @@ export const tenantMenuItems: MenuItem[] = [
       { title: 'User Management', icon: 'person-done-outline',  link: '/pages/user/user',    key: 'user' },
       { title: 'Announcement',    icon: 'alert-circle-outline', link: '/pages/announcement', key: 'announcement' },
       { title: 'API Keys',        icon: 'lock-outline',         link: '/pages/api_keys',     key: 'api_keys' },
+      { title: 'Webhooks',        icon: 'flash-outline',        link: '/pages/webhooks',        key: 'webhooks' },
+      { title: 'Developers',      icon: 'code-outline',         link: '/pages/developers',      key: 'developers' },
     ],
   },
   {

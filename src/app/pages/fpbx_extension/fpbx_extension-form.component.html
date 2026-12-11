@@ -108,7 +108,12 @@
             <div class="form-group row">
               <label class="col-sm-3 col-form-label">Outbound Caller ID Number</label>
               <div class="col-sm-9">
-                <input nbInput fullWidth [(ngModel)]="ext.outbound_caller_id_number" placeholder="+12125551234">
+                <select nbSelect fullWidth [(ngModel)]="ext.outbound_caller_id_number">
+                  <option [ngValue]="''">Company default{{ tenantDefaultCid ? ' (' + tenantDefaultCid + ')' : ' (trunk caller ID)' }}</option>
+                  <option *ngFor="let c of callerIds" [ngValue]="c.number">{{ c.phone }}</option>
+                  <option *ngIf="unownedCid" [ngValue]="unownedCid">{{ unownedCid }} (not a DID of this company, not used)</option>
+                </select>
+                <small class="text-muted">Only DIDs assigned to this company can be sent, so the carrier can attest the call (STIR/SHAKEN).</small>
               </div>
             </div>
             <div class="form-group row">

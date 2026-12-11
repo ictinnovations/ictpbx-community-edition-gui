@@ -31,3 +31,4 @@
 | [8 — Troubleshooting](08-troubleshooting.md) | Admins & support |
 | [9 — SMS & Messaging](09-sms-messaging.md) **(Service Provider Edition)** | Users with messaging access |
 | [10 — AI Voice Agent](10-ai-voice-agent.md) **(Service Provider Edition)** | All roles (voice-first) |
+| [11 — Integration API and Webhooks](11-integration-api.md) | Admins and developers connecting billing, CRM or provisioning systems |

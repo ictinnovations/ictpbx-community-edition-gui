@@ -36,6 +36,7 @@ export class AddTenantComponent implements OnInit {
   toppings = new FormControl();
   permissions: any;
   tenant_permission: any = [];
+  tenantDids: any[] = [];
 
   isError = false;
   errorText: any = [];
@@ -67,6 +68,10 @@ export class AddTenantComponent implements OnInit {
       } else {
         return this.tenant_service.get_TenantData(this.tenant_id).then(data => {
           this.tenant = data;
+          this.tenant.outbound_caller_id = this.tenant.outbound_caller_id || '';
+          this.tenant_service.get_TenantDids(this.tenant_id)
+            .then(dids => this.tenantDids = dids || [])
+            .catch(() => { /* non-fatal — picker offers trunk caller ID only */ });
           // this.getTenantRoles(this.tenant.tenant_id);
           this.initPermissions(false);
         });

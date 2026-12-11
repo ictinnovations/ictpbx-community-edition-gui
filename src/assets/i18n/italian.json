@@ -104,7 +104,9 @@
           "extension": "Account Fax",
           "announcement": "Annuncio",
           "passwd_policy": "Politica Password",
-          "api_keys": "Chiavi API"
+          "api_keys": "Chiavi API",
+          "webhooks": "Webhook",
+          "developers": "Sviluppatori"
       },
       "fax": {
           "fax": "Fax",

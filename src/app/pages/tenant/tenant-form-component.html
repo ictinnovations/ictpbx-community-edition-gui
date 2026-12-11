@@ -383,6 +383,20 @@
       </nb-card-body>
     </nb-card>
 
+    <nb-card *ngIf="tenant_id">
+      <nb-card-header>Outbound Caller ID</nb-card-header>
+      <nb-card-body>
+        <div class="form-group">
+          <label for="outbound_caller_id">Default outbound caller ID:</label>
+          <select [(ngModel)]="tenant.outbound_caller_id" [ngModelOptions]="{standalone: true}" class="form-control" id="outbound_caller_id">
+            <option value="">Trunk caller ID</option>
+            <option *ngFor="let d of tenantDids" [value]="d.number">{{ d.phone }}</option>
+          </select>
+          <small style="color:#8f9bb3;">Number this company's extensions send on outbound calls unless an extension picks its own. Only DIDs assigned to this company are listed, so the carrier can attest calls (STIR/SHAKEN).</small>
+        </div>
+      </nb-card-body>
+    </nb-card>
+
     <nb-card>
       <nb-card-header>Billing &amp; Call Limits</nb-card-header>
       <nb-card-body>

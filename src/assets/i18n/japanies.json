@@ -117,7 +117,9 @@
             "cover_page": "表紙ページ",
             "announcement": "お知らせ",
             "passwd_policy": "パスワードポリシー",
-            "api_keys": "APIキー"
+            "api_keys": "APIキー",
+            "webhooks": "Webhook",
+            "developers": "開発者"
         },
         "fax": {
             "fax": "ファックス",

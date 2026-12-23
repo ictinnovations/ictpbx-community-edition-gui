@@ -1,0 +1,62 @@
+<nb-card>
+  <nb-card-header>Integration API</nb-card-header>
+  <nb-card-body>
+    <p>
+      Connect billing, CRM and provisioning systems to ICTPBX through the versioned REST API at
+      <code>{{ origin }}/api/v1</code>. Fields are never removed or renamed within v1.
+    </p>
+
+    <h6>1. Create a key</h6>
+    <p>
+      Go to <a routerLink="/pages/api_keys">API Keys</a>, create a key and give it only the scopes the
+      integration needs. Send it as the <code>X-API-Key</code> header.
+    </p>
+    <pre>{{ curlMe }}</pre>
+
+    <h6>2. Sync call records and charges</h6>
+    <p>
+      Lists return <code>{{ listShape }}</code>. Pass <code>next_cursor</code>
+      as <code>cursor</code> until it is null. Each outbound call carries its rated <code>cost</code>.
+    </p>
+    <pre>{{ curlCalls }}</pre>
+
+    <h6>3. Record payments safely</h6>
+    <p>
+      Send an <code>Idempotency-Key</code> with every POST. Retrying with the same key returns the first
+      result instead of charging twice.
+    </p>
+    <pre>{{ curlPayment }}</pre>
+
+    <h6>4. Receive webhooks</h6>
+    <p>
+      Subscribe under <a routerLink="/pages/webhooks">Webhooks</a>. Each delivery is a POST with the header
+      <code>X-ICTPBX-Signature: t=&lt;unix time&gt;,v1=&lt;hex&gt;</code>, where <code>v1</code> is the
+      HMAC-SHA256 of <code>&lt;t&gt;.&lt;raw body&gt;</code> with your signing secret. Reply with any 2xx
+      within 10 seconds. Deliveries can repeat, so deduplicate on the event <code>id</code>.
+    </p>
+    <div class="tabs">
+      <button nbButton size="tiny" [status]="tab === 'php' ? 'primary' : 'basic'" (click)="tab = 'php'">PHP</button>
+      <button nbButton size="tiny" [status]="tab === 'python' ? 'primary' : 'basic'" (click)="tab = 'python'">Python</button>
+      <button nbButton size="tiny" [status]="tab === 'node' ? 'primary' : 'basic'" (click)="tab = 'node'">Node.js</button>
+    </div>
+    <pre>{{ verify[tab] }}</pre>
+
+    <h6>Errors and limits</h6>
+    <p>
+      Errors look like <code>{{ errorShape }}</code>. Every response has an <code>X-Request-Id</code>. Key requests carry
+      <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code>; a 429 includes <code>Retry-After</code>.
+    </p>
+
+    <p class="links">
+      <a [href]="specUrl" target="_blank" rel="noopener">OpenAPI 3 spec (JSON)</a> ·
+      import that URL into Postman (Import → Link) to get a ready-made collection.
+    </p>
+  </nb-card-body>
+</nb-card>
+
+<nb-card>
+  <nb-card-header>API reference</nb-card-header>
+  <nb-card-body class="ref-body">
+    <iframe [src]="docsUrl" title="ICTPBX Integration API reference"></iframe>
+  </nb-card-body>
+</nb-card>
